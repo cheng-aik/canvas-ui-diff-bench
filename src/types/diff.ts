@@ -20,6 +20,7 @@ export interface RubricAnnotation {
   severity: 'minor' | 'major' | 'critical';
   bounds: BoundingBox;
   assertionRule: string;
+  regionMismatchPct?: number;
 }
 
 export interface DiffMetrics {

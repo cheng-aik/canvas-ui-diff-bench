@@ -89,6 +89,11 @@ export const RubricSidebar: React.FC<RubricSidebarProps> = ({
                   <div className="font-mono text-[10px] text-zinc-400">
                     [{ann.bounds.x}, {ann.bounds.y}, {ann.bounds.width}x{ann.bounds.height}] ·{' '}
                     {ann.category}
+                    {typeof ann.regionMismatchPct === 'number' && (
+                      <span className="text-rose-400 ml-1">
+                        ({ann.regionMismatchPct}% local diff)
+                      </span>
+                    )}
                   </div>
                 </div>
                 <span className="uppercase font-mono text-[10px] px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800">
