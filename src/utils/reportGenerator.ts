@@ -25,8 +25,10 @@ export function generateMarkdownRubricReport(
 
   for (const ann of annotations) {
     const box = `[${ann.bounds.x}, ${ann.bounds.y}, ${ann.bounds.width}, ${ann.bounds.height}]`;
+    const safeLabel = ann.label.replace(/\|/g, '\\|');
+    const safeRule = ann.assertionRule.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
     lines.push(
-      `| \`${ann.id}\` | ${ann.label} | \`${ann.category}\` | **${ann.severity.toUpperCase()}** | \`${box}\` | \`${ann.assertionRule}\` |`
+      `| \`${ann.id}\` | ${safeLabel} | \`${ann.category}\` | **${ann.severity.toUpperCase()}** | \`${box}\` | \`${safeRule}\` |`
     );
   }
 
