@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computePixelDiffBuffer, computeRegionMismatchPercent } from '../src/engine/pixelDiff';
+import { generateMarkdownRubricReport } from '../src/utils/reportGenerator';
 
 describe('Canvas RGBA ImageData Pixel Diff Engine', () => {
   it('reports 0% mismatch for identical RGBA buffers', () => {
@@ -64,5 +65,21 @@ describe('Canvas RGBA ImageData Pixel Diff Engine', () => {
 
     expect(mismatchInside).toBe(50);
     expect(mismatchOutside).toBe(0);
+  });
+
+  it('escapes Markdown table pipe delimiters inside assertion rules', () => {
+    const md = generateMarkdownRubricReport(null, [
+      {
+        id: 'rubric-pipe',
+        label: 'Status || Fallback Badge',
+        category: 'missing-element',
+        severity: 'critical',
+        bounds: { x: 10, y: 20, width: 100, height: 32 },
+        assertionRule: 'expect(a || b).toBeTruthy()',
+      },
+    ]);
+
+    expect(md).toContain('Status \\|\\| Fallback Badge');
+    expect(md).toContain('expect(a \\|\\| b).toBeTruthy()');
   });
 });
