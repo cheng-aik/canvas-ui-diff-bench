@@ -45,6 +45,86 @@ export function computeRegionMismatchPercent(
 }
 
 /**
+ * Scans two RGBA buffers using a coarse spatial grid and merges adjacent active
+ * discrepancy cells into bounding boxes so visual regressions can be auto-annotated.
+ */
+export function detectMismatchClusters(
+  baseline: Uint8ClampedArray,
+  candidate: Uint8ClampedArray,
+  width: number,
+  height: number,
+  colorTolerance = 24,
+  cellSize = 16
+): BoundingBox[] {
+  const cols = Math.ceil(width / cellSize);
+  const rows = Math.ceil(height / cellSize);
+  const activeGrid = new Uint8Array(cols * rows);
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const idx = (y * width + x) * 4;
+      const dr = baseline[idx] - candidate[idx];
+      const dg = baseline[idx + 1] - candidate[idx + 1];
+      const db = baseline[idx + 2] - candidate[idx + 2];
+      if (Math.sqrt(dr * dr + dg * dg + db * db) > colorTolerance) {
+        const cx = Math.floor(x / cellSize);
+        const cy = Math.floor(y / cellSize);
+        activeGrid[cy * cols + cx] = 1;
+      }
+    }
+  }
+
+  const visited = new Uint8Array(cols * rows);
+  const boxes: BoundingBox[] = [];
+
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const startIdx = r * cols + c;
+      if (!activeGrid[startIdx] || visited[startIdx]) continue;
+
+      let minC = c;
+      let maxC = c;
+      let minR = r;
+      let maxR = r;
+      const queue: [number, number][] = [[c, r]];
+      visited[startIdx] = 1;
+
+      while (queue.length > 0) {
+        const [cc, rr] = queue.shift()!;
+        minC = Math.min(minC, cc);
+        maxC = Math.max(maxC, cc);
+        minR = Math.min(minR, rr);
+        maxR = Math.max(maxR, rr);
+
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            const nc = cc + dc;
+            const nr = rr + dr;
+            if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) continue;
+            const nIdx = nr * cols + nc;
+            if (activeGrid[nIdx] && !visited[nIdx]) {
+              visited[nIdx] = 1;
+              queue.push([nc, nr]);
+            }
+          }
+        }
+      }
+
+      const x = minC * cellSize;
+      const y = minR * cellSize;
+      const w = Math.min(width - x, (maxC - minC + 1) * cellSize);
+      const h = Math.min(height - y, (maxR - minR + 1) * cellSize);
+      if (w >= cellSize && h >= cellSize) {
+        boxes.push({ x, y, width: w, height: h });
+      }
+    }
+  }
+
+  return boxes;
+}
+
+
+/**
  * Compares two RGBA pixel buffers (Uint8ClampedArray) pixel-by-pixel using a
  * perceptual YIQ / Euclidean RGB distance threshold, producing a high-contrast
  * heatmap buffer and objective verification metrics.
