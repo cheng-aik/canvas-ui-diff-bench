@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { computePixelDiffBuffer, computeRegionMismatchPercent } from '../src/engine/pixelDiff';
+import {
+  computePixelDiffBuffer,
+  computeRegionMismatchPercent,
+  detectMismatchClusters,
+} from '../src/engine/pixelDiff';
 import { generateMarkdownRubricReport } from '../src/utils/reportGenerator';
 
 describe('Canvas RGBA ImageData Pixel Diff Engine', () => {
@@ -81,5 +85,25 @@ describe('Canvas RGBA ImageData Pixel Diff Engine', () => {
 
     expect(md).toContain('Status \\|\\| Fallback Badge');
     expect(md).toContain('expect(a \\|\\| b).toBeTruthy()');
+  });
+
+  it('auto-detects disjoint bounding-box clusters around mismatched pixel regions', () => {
+    const width = 64;
+    const height = 64;
+    const base = new Uint8ClampedArray(width * height * 4).fill(20);
+    const cand = new Uint8ClampedArray(base);
+
+    // Paint cluster 1 near top-left (x=4, y=4)
+    const idx1 = (4 * width + 4) * 4;
+    cand[idx1] = 240;
+
+    // Paint cluster 2 near bottom-right (x=52, y=52)
+    const idx2 = (52 * width + 52) * 4;
+    cand[idx2] = 240;
+
+    const clusters = detectMismatchClusters(base, cand, width, height, 24, 16);
+    expect(clusters.length).toBe(2);
+    expect(clusters[0]).toEqual({ x: 0, y: 0, width: 16, height: 16 });
+    expect(clusters[1]).toEqual({ x: 48, y: 48, width: 16, height: 16 });
   });
 });
