@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeLuminanceSsim,
   computePixelDiffBuffer,
   computeRegionMismatchPercent,
   detectMismatchClusters,
@@ -105,5 +106,14 @@ describe('Canvas RGBA ImageData Pixel Diff Engine', () => {
     expect(clusters.length).toBe(2);
     expect(clusters[0]).toEqual({ x: 0, y: 0, width: 16, height: 16 });
     expect(clusters[1]).toEqual({ x: 48, y: 48, width: 16, height: 16 });
+  });
+
+  it('computes luminance SSIM score of 1.0 for identical buffers and < 1.0 for altered buffers', () => {
+    const base = new Uint8ClampedArray(16 * 4).fill(120);
+    const identical = new Uint8ClampedArray(base);
+    const altered = new Uint8ClampedArray(16 * 4).fill(25);
+
+    expect(computeLuminanceSsim(base, identical)).toBe(1);
+    expect(computeLuminanceSsim(base, altered)).toBeLessThan(0.5);
   });
 });

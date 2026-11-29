@@ -123,6 +123,60 @@ export function detectMismatchClusters(
   return boxes;
 }
 
+/**
+ * Computes an luminance-based Structural Similarity Index (SSIM) approximation
+ * in the range [0, 1] across two RGBA pixel buffers.
+ */
+export function computeLuminanceSsim(
+  baseline: Uint8ClampedArray,
+  candidate: Uint8ClampedArray
+): number {
+  const n = Math.floor(baseline.length / 4);
+  if (n === 0) return 1;
+
+  let sumX = 0;
+  let sumY = 0;
+  const lumaX = new Float32Array(n);
+  const lumaY = new Float32Array(n);
+
+  for (let i = 0, p = 0; i < baseline.length; i += 4, p++) {
+    const lx = 0.299 * baseline[i] + 0.587 * baseline[i + 1] + 0.114 * baseline[i + 2];
+    const ly = 0.299 * candidate[i] + 0.587 * candidate[i + 1] + 0.114 * candidate[i + 2];
+    lumaX[p] = lx;
+    lumaY[p] = ly;
+    sumX += lx;
+    sumY += ly;
+  }
+
+  const meanX = sumX / n;
+  const meanY = sumY / n;
+
+  let varX = 0;
+  let varY = 0;
+  let covXY = 0;
+
+  for (let p = 0; p < n; p++) {
+    const dx = lumaX[p] - meanX;
+    const dy = lumaY[p] - meanY;
+    varX += dx * dx;
+    varY += dy * dy;
+    covXY += dx * dy;
+  }
+
+  varX /= n;
+  varY /= n;
+  covXY /= n;
+
+  const c1 = (0.01 * 255) ** 2;
+  const c2 = (0.03 * 255) ** 2;
+
+  const numerator = (2 * meanX * meanY + c1) * (2 * covXY + c2);
+  const denominator = (meanX * meanX + meanY * meanY + c1) * (varX + varY + c2);
+
+  return Number(Math.max(0, Math.min(1, numerator / denominator)).toFixed(4));
+}
+
+
 
 /**
  * Compares two RGBA pixel buffers (Uint8ClampedArray) pixel-by-pixel using a
