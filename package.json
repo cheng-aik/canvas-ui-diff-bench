@@ -1,7 +1,7 @@
 {
   "name": "canvas-ui-diff-bench",
   "private": false,
-  "version": "0.5.0",
+  "version": "1.0.0",
   "license": "MIT",
   "type": "module",
   "description": "HTML5 Canvas 2D pixel-diff comparator, visual regression heatmap analyzer, and bounding-box rubric annotation workbench.",
